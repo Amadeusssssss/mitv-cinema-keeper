@@ -1,4 +1,4 @@
-name: Build MiTV Guard APK
+name: Build MiTV Cinema Keeper APK
 
 on:
   push:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -62,39 +62,39 @@ jobs:
 
           keytool -genkeypair \
             -keystore build/release.keystore \
-            -storepass mitvguard \
-            -keypass mitvguard \
-            -alias mitvguard \
+            -storepass mitvcinemakeeper \
+            -keypass mitvcinemakeeper \
+            -alias mitvcinemakeeper \
             -keyalg RSA \
             -keysize 2048 \
             -validity 10000 \
-            -dname "CN=MiTV Guard, OU=Local, O=Amadeus, L=GZ, S=GD, C=CN"
+            -dname "CN=MiTV Cinema Keeper, OU=Local, O=Amadeus, L=GZ, S=GD, C=CN"
 
           "$BUILD_TOOLS_DIR/apksigner" sign \
             --ks build/release.keystore \
-            --ks-pass pass:mitvguard \
-            --key-pass pass:mitvguard \
-            --ks-key-alias mitvguard \
-            --out build/mitv-guard.apk \
+            --ks-pass pass:mitvcinemakeeper \
+            --key-pass pass:mitvcinemakeeper \
+            --ks-key-alias mitvcinemakeeper \
+            --out build/mitv-cinema-keeper.apk \
             build/aligned.apk
 
-          "$BUILD_TOOLS_DIR/apksigner" verify --verbose build/mitv-guard.apk
-          ls -lh build/mitv-guard.apk
+          "$BUILD_TOOLS_DIR/apksigner" verify --verbose build/mitv-cinema-keeper.apk
+          ls -lh build/mitv-cinema-keeper.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: mitv-guard-apk
-          path: build/mitv-guard.apk
+          name: mitv-cinema-keeper-apk
+          path: build/mitv-cinema-keeper.apk
 
       - name: Create or update Release v1.0.0
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view v1.0.0 >/dev/null 2>&1; then
-            gh release upload v1.0.0 build/mitv-guard.apk --clobber
+            gh release upload v1.0.0 build/mitv-cinema-keeper.apk --clobber
           else
-            gh release create v1.0.0 build/mitv-guard.apk \
-              --title "MiTV Guard v1.0.0" \
-              --notes "纯离线小米澎湃OS 3 电视守护工具：eARC 透传自动锁定 + 幻彩随影唤醒。"
+            gh release create v1.0.0 build/mitv-cinema-keeper.apk \
+              --title "MiTV Cinema Keeper v1.0.0" \
+              --notes "纯离线小米澎湃OS 3 影院守护工具：eARC 透传自动锁定 + 幻彩随影唤醒。"
           fi
