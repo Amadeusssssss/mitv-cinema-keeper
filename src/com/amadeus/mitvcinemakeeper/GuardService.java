@@ -115,8 +115,9 @@ public class GuardService extends Service {
         ContentResolver cr = getContentResolver();
         String[] keys = new String[] {
                 GuardPrefs.KEY_DIGITAL_OUTPUT,
-                GuardPrefs.KEY_SPDIF_TYPE,
                 GuardPrefs.KEY_DIGITAL_OUT_MODE3,
+                GuardPrefs.KEY_EXT_SURROUND,
+                GuardPrefs.KEY_NRDP_EXT_SURROUND,
                 GuardPrefs.KEY_OUTPUT_DEVICE
         };
         for (String key : keys) {

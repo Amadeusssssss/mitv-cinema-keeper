@@ -26,14 +26,16 @@ public final class GuardPrefs {
 
     public static final String KEY_OUTPUT_DEVICE = "mitv.settings.db.sound.device.output_device";
     public static final String KEY_DIGITAL_OUTPUT = "sound_digital_output";
-    public static final String KEY_SPDIF_TYPE = "sound_spdif_type";
     public static final String KEY_DIGITAL_OUT_MODE3 = "mitv.settings.sound.digitaloutmode3";
+    public static final String KEY_EXT_SURROUND = "external_surround_sound_enabled";
+    public static final String KEY_NRDP_EXT_SURROUND = "nrdp_external_surround_sound_enabled";
     public static final String KEY_LIGHT_SWITCH = "light_flow_switcher";
 
     private static final int OUTPUT_DEVICE_EARC = 3;
-    private static final int TARGET_DIGITAL_OUTPUT = 2;
-    private static final int TARGET_SPDIF_TYPE = 2;
-    private static final int TARGET_MODE3 = 1;
+    private static final int TARGET_DIGITAL_OUTPUT = 4;
+    private static final int TARGET_MODE3 = 2;
+    private static final int TARGET_EXT_SURROUND = 1;
+    private static final int TARGET_NRDP_EXT_SURROUND = 1;
 
     private GuardPrefs() {
     }
@@ -82,7 +84,7 @@ public final class GuardPrefs {
     }
 
     /**
-     * 当当前输出设备为 HDMI ARC/eARC (3) 时，检测并拉回透传基准键值 (2/2/1)。
+     * 当当前输出设备为 HDMI ARC/eARC (3) 时，检测并拉回实机透传基准键值 (4/2/1/1)。
      */
     public static boolean enforceEarcPassthrough(Context context, String trigger) {
         if (!isEarcLockEnabled(context)) {
@@ -101,26 +103,30 @@ public final class GuardPrefs {
         }
 
         int digOut = Settings.Global.getInt(cr, KEY_DIGITAL_OUTPUT, -1);
-        int spdifType = Settings.Global.getInt(cr, KEY_SPDIF_TYPE, -1);
         int mode3 = Settings.Global.getInt(cr, KEY_DIGITAL_OUT_MODE3, -1);
+        int extSur = Settings.Global.getInt(cr, KEY_EXT_SURROUND, -1);
+        int nrdpSur = Settings.Global.getInt(cr, KEY_NRDP_EXT_SURROUND, -1);
 
         if (digOut == TARGET_DIGITAL_OUTPUT
-                && spdifType == TARGET_SPDIF_TYPE
-                && mode3 == TARGET_MODE3) {
+                && mode3 == TARGET_MODE3
+                && extSur == TARGET_EXT_SURROUND
+                && nrdpSur == TARGET_NRDP_EXT_SURROUND) {
             return false;
         }
 
         try {
             boolean ok1 = Settings.Global.putInt(cr, KEY_DIGITAL_OUTPUT, TARGET_DIGITAL_OUTPUT);
-            boolean ok2 = Settings.Global.putInt(cr, KEY_SPDIF_TYPE, TARGET_SPDIF_TYPE);
-            boolean ok3 = Settings.Global.putInt(cr, KEY_DIGITAL_OUT_MODE3, TARGET_MODE3);
-            if (ok1 && ok2 && ok3) {
+            boolean ok2 = Settings.Global.putInt(cr, KEY_DIGITAL_OUT_MODE3, TARGET_MODE3);
+            boolean ok3 = Settings.Global.putInt(cr, KEY_EXT_SURROUND, TARGET_EXT_SURROUND);
+            boolean ok4 = Settings.Global.putInt(cr, KEY_NRDP_EXT_SURROUND, TARGET_NRDP_EXT_SURROUND);
+            if (ok1 && ok2 && ok3 && ok4) {
                 appendLog(context,
-                        trigger + "：已将 eARC 由 (" + digOut + "/" + spdifType + "/" + mode3 + ") 拉回透传 (2/2/1)",
+                        trigger + "：已将 eARC 由 (" + digOut + "/" + mode3 + "/" + extSur + "/" + nrdpSur
+                                + ") 拉回透传 (4/2/1/1)",
                         true);
                 return true;
             }
-            appendLog(context, trigger + "：写入系统设置部分失败 (" + ok1 + "/" + ok2 + "/" + ok3 + ")", false);
+            appendLog(context, trigger + "：写入系统设置部分失败 (" + ok1 + "/" + ok2 + "/" + ok3 + "/" + ok4 + ")", false);
         } catch (SecurityException e) {
             appendLog(context, trigger + "：写入被系统拒绝（请检查 WRITE_SECURE_SETTINGS）", false);
         }
@@ -160,19 +166,26 @@ public final class GuardPrefs {
         boolean perm = hasWriteSecureSettings(context);
         int outDev = Settings.Global.getInt(cr, KEY_OUTPUT_DEVICE, -1);
         int digOut = Settings.Global.getInt(cr, KEY_DIGITAL_OUTPUT, -1);
-        int spdifType = Settings.Global.getInt(cr, KEY_SPDIF_TYPE, -1);
         int mode3 = Settings.Global.getInt(cr, KEY_DIGITAL_OUT_MODE3, -1);
+        int extSur = Settings.Global.getInt(cr, KEY_EXT_SURROUND, -1);
+        int nrdpSur = Settings.Global.getInt(cr, KEY_NRDP_EXT_SURROUND, -1);
         int lightSwitch = Settings.System.getInt(cr, KEY_LIGHT_SWITCH, -1);
 
         boolean isPassthrough = (outDev == OUTPUT_DEVICE_EARC)
                 && (digOut == TARGET_DIGITAL_OUTPUT)
-                && (spdifType == TARGET_SPDIF_TYPE)
-                && (mode3 == TARGET_MODE3);
+                && (mode3 == TARGET_MODE3)
+                && (extSur == TARGET_EXT_SURROUND)
+                && (nrdpSur == TARGET_NRDP_EXT_SURROUND);
 
         String outLabel = (outDev == OUTPUT_DEVICE_EARC) ? "HDMI ARC/eARC (3)" : "设备代码 " + outDev;
-        String modeLabel = isPassthrough
-                ? "透传正常 (2 / 2 / 1)"
-                : "当前值 (" + digOut + " / " + spdifType + " / " + mode3 + ")";
+        String modeLabel;
+        if (isPassthrough) {
+            modeLabel = "透传正常 (4 / 2 / 1 / 1)";
+        } else if (digOut == 2 && mode3 == 1 && extSur == 0 && nrdpSur == 0) {
+            modeLabel = "已偏离为 PCM (2 / 1 / 0 / 0)";
+        } else {
+            modeLabel = "非透传值 (" + digOut + " / " + mode3 + " / " + extSur + " / " + nrdpSur + ")";
+        }
 
         return "授权状态 (WRITE_SECURE_SETTINGS)：" + (perm ? "已授予 (永久离线生效)" : "未授予，请通过 ADB 授权") + "\n"
                 + "音频输出设备：" + outLabel + "\n"

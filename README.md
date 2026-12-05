@@ -3,7 +3,7 @@
 纯离线、无网络权限、零第三方依赖的小米澎湃OS 3 电视本机守护工具（适配 `MiTV-MFTR0` / MT9653 等机型）。
 
 ## 功能
-1. **eARC 透传防重置锁定**：通过 `ContentObserver` 实时监听并与开机/唤醒错峰校准（+3s / +10s / +20s），当输出设备为 HDMI ARC/eARC（`3`）且数字音频偏离透传基准值（`sound_digital_output=2`, `sound_spdif_type=2`, `mitv.settings.sound.digitaloutmode3=1`）时，自动写回并触发 `com.mediatek.tv.service` 切换回透传。
+1. **eARC 透传防重置锁定**：通过 `ContentObserver` 实时监听并与开机/唤醒错峰校准（+3s / +10s / +20s），当输出设备为 HDMI ARC/eARC（`3`）且数字音频偏离实机透传基准值（`sound_digital_output=4`, `mitv.settings.sound.digitaloutmode3=2`, `external_surround_sound_enabled=1`, `nrdp_external_surround_sound_enabled=1`）时，自动写回并触发 `com.mediatek.tv.service` 切换回透传。
 2. **幻彩随影无感唤醒**：当 `light_flow_switcher=1` 时，在开机与待机唤醒后向 `com.xiaomi.mitv.light/.receiver.UsbReceiver` 发送显式唤醒广播。
 
 ## 安装与一次性授权（授权后可关闭 ADB）

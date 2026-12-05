@@ -47,8 +47,8 @@ jobs:
             --java build/gen \
             --min-sdk-version 26 \
             --target-sdk-version 33 \
-            --version-code 1 \
-            --version-name 1.0.0 \
+            --version-code 2 \
+            --version-name 1.0.1 \
             build/res.zip
 
           find src build/gen -name '*.java' > build/sources.txt
@@ -87,14 +87,14 @@ jobs:
           name: mitv-cinema-keeper-apk
           path: build/mitv-cinema-keeper.apk
 
-      - name: Create or update Release v1.0.0
+      - name: Create or update Release v1.0.1
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v1.0.0 >/dev/null 2>&1; then
-            gh release upload v1.0.0 build/mitv-cinema-keeper.apk --clobber
+          if gh release view v1.0.1 >/dev/null 2>&1; then
+            gh release upload v1.0.1 build/mitv-cinema-keeper.apk --clobber
           else
-            gh release create v1.0.0 build/mitv-cinema-keeper.apk \
-              --title "MiTV Cinema Keeper v1.0.0" \
-              --notes "纯离线小米澎湃OS 3 影院守护工具：eARC 透传自动锁定 + 幻彩随影唤醒。"
+            gh release create v1.0.1 build/mitv-cinema-keeper.apk \
+              --title "MiTV Cinema Keeper v1.0.1" \
+              --notes "修正小米澎湃OS 3 eARC 透传精确键值为 (4/2/1/1)：sound_digital_output=4, mitv.settings.sound.digitaloutmode3=2, external_surround_sound_enabled=1, nrdp_external_surround_sound_enabled=1。"
           fi
