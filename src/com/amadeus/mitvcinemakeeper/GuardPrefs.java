@@ -14,7 +14,7 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * 持久化配置与核心守护动作：eARC 透传锁定、幻彩随影唤醒、状态汇总。
+ * 持久化配置与核心守护动作：eARC 透传锁定、幻彩随影唤醒、防强杀状态汇总。
  */
 public final class GuardPrefs {
 
@@ -36,6 +36,8 @@ public final class GuardPrefs {
     private static final int TARGET_MODE3 = 2;
     private static final int TARGET_EXT_SURROUND = 1;
     private static final int TARGET_NRDP_EXT_SURROUND = 1;
+
+    private static final String VERIFIED_LIGHT_WAKE_ACTION = "mitv.action.SCREEN_TURN_ON";
 
     private GuardPrefs() {
     }
@@ -71,6 +73,13 @@ public final class GuardPrefs {
     public static boolean hasWriteSecureSettings(Context context) {
         return context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
                 == PackageManager.PERMISSION_GRANTED;
+    }
+
+    public static boolean isAccessibilityGuardEnabled(Context context) {
+        String current = Settings.Secure.getString(
+                context.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        String target = context.getPackageName() + "/" + CinemaAccessibilityService.class.getName();
+        return current != null && current.contains(target);
     }
 
     private static void appendLog(Context context, String message, boolean incrementFix) {
@@ -134,7 +143,7 @@ public final class GuardPrefs {
     }
 
     /**
-     * 若系统幻彩随影开关已开启 (light_flow_switcher=1)，通过显式广播无感唤醒其接收器。
+     * 若系统幻彩随影开关已开启 (light_flow_switcher=1)，发送实机验证有效的 SCREEN_TURN_ON 显式广播唤醒 TvLightService。
      */
     public static boolean wakeAmbientLight(Context context, String trigger) {
         if (!isLightGuardEnabled(context)) {
@@ -147,13 +156,13 @@ public final class GuardPrefs {
             return false;
         }
         try {
-            Intent intent = new Intent("com.duokan.screensaver.end");
+            Intent intent = new Intent(VERIFIED_LIGHT_WAKE_ACTION);
             intent.setComponent(new ComponentName(
                     "com.xiaomi.mitv.light",
                     "com.xiaomi.mitv.light.receiver.UsbReceiver"));
             intent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
             context.sendBroadcast(intent);
-            appendLog(context, trigger + "：已发送幻彩随影无感唤醒广播", false);
+            appendLog(context, trigger + "：已发送幻彩随影冷启动唤醒广播 (" + VERIFIED_LIGHT_WAKE_ACTION + ")", false);
             return true;
         } catch (Exception e) {
             appendLog(context, trigger + "：唤醒幻彩随影异常：" + e.getMessage(), false);
@@ -164,6 +173,7 @@ public final class GuardPrefs {
     public static String buildStatusSummary(Context context) {
         ContentResolver cr = context.getContentResolver();
         boolean perm = hasWriteSecureSettings(context);
+        boolean acc = isAccessibilityGuardEnabled(context);
         int outDev = Settings.Global.getInt(cr, KEY_OUTPUT_DEVICE, -1);
         int digOut = Settings.Global.getInt(cr, KEY_DIGITAL_OUTPUT, -1);
         int mode3 = Settings.Global.getInt(cr, KEY_DIGITAL_OUT_MODE3, -1);
@@ -188,6 +198,7 @@ public final class GuardPrefs {
         }
 
         return "授权状态 (WRITE_SECURE_SETTINGS)：" + (perm ? "已授予 (永久离线生效)" : "未授予，请通过 ADB 授权") + "\n"
+                + "防强杀无障碍保活：" + (acc ? "已启用 (免疫 FORCE STOP)" : "未启用") + "\n"
                 + "音频输出设备：" + outLabel + "\n"
                 + "数字音频模式：" + modeLabel + "\n"
                 + "幻彩随影系统开关：" + (lightSwitch == 1 ? "开启 (1)" : "关闭/未知 (" + lightSwitch + ")") + "\n"

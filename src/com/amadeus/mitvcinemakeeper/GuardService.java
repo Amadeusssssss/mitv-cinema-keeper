@@ -18,12 +18,13 @@ import android.os.Looper;
 import android.provider.Settings;
 
 /**
- * 静默前台守护服务：监听数字音频设置变动并自动锁回透传；在开机/唤醒后错峰校准透传与唤醒幻彩随影。
+ * 静默前台守护服务：监听数字音频设置变动并自动锁回透传；在开机/唤醒/复活后错峰校准透传与唤醒幻彩随影，并每60秒轻检透传。
  */
 public class GuardService extends Service {
 
     private static final String CHANNEL_ID = "mitv_guard_silent";
     private static final int NOTI_ID = 1001;
+    private static final long PERIODIC_CHECK_MS = 60_000L;
     private static final String ACTION_SCREEN_TURN_ON = "mitv.action.SCREEN_TURN_ON";
     private static final String ACTION_STR_BOOT = "mitv.action.STR_BOOT_COMPLETED";
 
@@ -38,6 +39,16 @@ public class GuardService extends Service {
         }
     };
 
+    private final Runnable periodicAuditTask = new Runnable() {
+        @Override
+        public void run() {
+            GuardPrefs.enforceEarcPassthrough(GuardService.this, "周期巡检");
+            if (handler != null) {
+                handler.postDelayed(this, PERIODIC_CHECK_MS);
+            }
+        }
+    };
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -46,6 +57,7 @@ public class GuardService extends Service {
         registerAudioObserver();
         registerWakeReceiver();
         scheduleRecoverySequence("服务启动");
+        handler.postDelayed(periodicAuditTask, PERIODIC_CHECK_MS);
     }
 
     @Override
@@ -98,7 +110,7 @@ public class GuardService extends Service {
         Notification notification = builder
                 .setSmallIcon(R.drawable.ic_launcher)
                 .setContentTitle("影院守护运行中")
-                .setContentText("已开启 eARC 透传与幻彩随影守护")
+                .setContentText("已开启 eARC 透传与幻彩随影防强杀守护")
                 .setOngoing(true)
                 .build();
         startForeground(NOTI_ID, notification);
@@ -149,11 +161,11 @@ public class GuardService extends Service {
     }
 
     /**
-     * 对抗三星回音壁开机 CEC 握手延迟：在 +3s、+10s、+20s 错峰校验透传，并在 +5s 唤醒幻彩随影。
+     * 对抗三星回音壁开机 CEC 握手延迟：在 +2s、+10s、+20s 错峰校验透传，并在 +3s 唤醒幻彩随影。
      */
     private void scheduleRecoverySequence(final String trigger) {
-        handler.postDelayed(() -> GuardPrefs.enforceEarcPassthrough(GuardService.this, trigger + "(3s)"), 3000L);
-        handler.postDelayed(() -> GuardPrefs.wakeAmbientLight(GuardService.this, trigger + "(5s)"), 5000L);
+        handler.postDelayed(() -> GuardPrefs.enforceEarcPassthrough(GuardService.this, trigger + "(2s)"), 2000L);
+        handler.postDelayed(() -> GuardPrefs.wakeAmbientLight(GuardService.this, trigger + "(3s)"), 3000L);
         handler.postDelayed(() -> GuardPrefs.enforceEarcPassthrough(GuardService.this, trigger + "(10s)"), 10000L);
         handler.postDelayed(() -> GuardPrefs.enforceEarcPassthrough(GuardService.this, trigger + "(20s)"), 20000L);
     }
