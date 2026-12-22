@@ -37,8 +37,6 @@ public final class GuardPrefs {
     private static final int TARGET_EXT_SURROUND = 1;
     private static final int TARGET_NRDP_EXT_SURROUND = 1;
 
-    private static final String VERIFIED_LIGHT_WAKE_ACTION = "mitv.action.SCREEN_TURN_ON";
-
     private GuardPrefs() {
     }
 
@@ -143,7 +141,7 @@ public final class GuardPrefs {
     }
 
     /**
-     * 若系统幻彩随影开关已开启 (light_flow_switcher=1)，发送实机验证有效的 SCREEN_TURN_ON 显式广播唤醒 TvLightService。
+     * 若系统幻彩随影开关已开启 (light_flow_switcher=1)，通过无界面透明 BootActivity 初始化 USB 串口并点亮灯带。
      */
     public static boolean wakeAmbientLight(Context context, String trigger) {
         if (!isLightGuardEnabled(context)) {
@@ -156,13 +154,13 @@ public final class GuardPrefs {
             return false;
         }
         try {
-            Intent intent = new Intent(VERIFIED_LIGHT_WAKE_ACTION);
+            Intent intent = new Intent();
             intent.setComponent(new ComponentName(
                     "com.xiaomi.mitv.light",
-                    "com.xiaomi.mitv.light.receiver.UsbReceiver"));
-            intent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
-            context.sendBroadcast(intent);
-            appendLog(context, trigger + "：已发送幻彩随影冷启动唤醒广播 (" + VERIFIED_LIGHT_WAKE_ACTION + ")", false);
+                    "com.xiaomi.mitv.light.BootActivity"));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+            context.startActivity(intent);
+            appendLog(context, trigger + "：已通过透明 BootActivity 唤醒幻彩随影串口", false);
             return true;
         } catch (Exception e) {
             appendLog(context, trigger + "：唤醒幻彩随影异常：" + e.getMessage(), false);
